@@ -7,3 +7,5 @@ fitur :
 3. Teks Editor
 4. Group Note
 5. User under development.
+
+<img width="956" height="425" alt="image" src="https://github.com/user-attachments/assets/b701e30a-296e-483d-ac87-dea869018154" />
