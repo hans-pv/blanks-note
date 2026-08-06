@@ -1,0 +1,1925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <title>Blanks Note</title>
+ <meta name="darkreader-lock">
+ 
+ <!-- Safe immediate theme check to avoid flash of dark/light theme -->
+ <script>
+ let savedTheme = null;
+ try {
+ savedTheme = localStorage.getItem('gemini_theme');
+ } catch (e) {
+ // Suppress cross-domain iframe storage blocker
+ }
+ if (savedTheme === 'dark') {
+ document.documentElement.classList.add('theme-dark');
+ document.documentElement.classList.remove('theme-light');
+ // Tell browser we want dark mode
+ var m = document.createElement('meta');
+ m.name = 'color-scheme'; m.content = 'dark';
+ document.head.appendChild(m);
+ } else {
+ document.documentElement.classList.remove('theme-dark');
+ document.documentElement.classList.add('theme-light');
+ // Tell browser to use LIGHT mode — prevents Tailwind CDN from injecting dark rules
+ var m = document.createElement('meta');
+ m.name = 'color-scheme'; m.content = 'light only';
+ document.head.appendChild(m);
+ }
+ </script>
+ 
+ <!-- Fonts -->
+ <link rel="preconnect" href="https://fonts.googleapis.com">
+ <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+ <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+ 
+ <!-- Tailwind CSS Config (MUST be loaded BEFORE tailwind.config compiler script) -->
+ <script>
+ window.tailwind = {
+ config: {
+ darkMode: ['class', '.theme-dark'],
+ theme: {
+ extend: {
+ fontFamily: {
+ outfit: ['Outfit', 'sans-serif'],
+ inter: ['Inter', 'sans-serif'],
+ serif: ['Playfair Display', 'serif'],
+ mono: ['JetBrains Mono', 'monospace'],
+ },
+ colors: {
+ 'gemini-dark-bg': '#131314',
+ 'gemini-dark-sidebar': '#1e1f20',
+ 'gemini-dark-card': '#2e2f30',
+ 'gemini-dark-border': '#374151',
+ 'gemini-light-bg': '#ffffff',
+ 'gemini-light-sidebar': '#f0f4f9',
+ 'gemini-light-card': '#ffffff',
+ 'gemini-light-border': '#e5e7eb',
+ 'gemini-accent': '#4b90ff',
+ }
+ }
+ }
+ }
+ }
+ </script>
+ <script src="https://cdn.tailwindcss.com"></script>
+
+ <!-- Lucide Icons -->
+ <script src="https://unpkg.com/lucide@latest"></script>
+
+ <!-- Quill Rich Text Editor -->
+ <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+ <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+
+ <!-- Custom Styles for Editor & Theme overrides -->
+ <style>
+ /*
+ * ============================================================
+ * ISOLATED THEME SELECTORS
+ * We use '.theme-dark' instead of '.dark' to prevent conflicts
+ * with Google Workspace or extensions that inject '.dark' class.
+ * ============================================================
+ */
+ 
+ /* --- Light mode overrides (when theme-dark is absent) --- */
+ html.theme-light body,
+ html.theme-light {
+ background-color: #ffffff !important;
+ color: #1f2937 !important;
+ }
+ html.theme-light #sidebar {
+ background-color: #f0f4f9 !important;
+ border-color: #e5e7eb !important;
+ color: #1f2937 !important;
+ }
+ html.theme-light #mainContent,
+ html.theme-light main {
+ background-color: #ffffff !important;
+ }
+ html.theme-light header { background-color: transparent !important; }
+ html.theme-light #welcomeState > div > div {
+ background-color: #ffffff !important;
+ border-color: #e5e7eb !important;
+ }
+ html.theme-light #welcomeState h3 { color: #1f2937 !important; }
+ html.theme-light #welcomeState p { color: #64748b !important; }
+ html.theme-light .bg-blue-900\/50 { background-color: #dbeafe !important; }
+ html.theme-light .bg-purple-900\/50 { background-color: #f3e8ff !important; }
+ html.theme-light .bg-emerald-900\/50{ background-color: #d1fae5 !important; }
+ html.theme-light .bg-pink-900\/50 { background-color: #fce7f3 !important; }
+ html.theme-light #syncStatus { background-color: #f0f4f9 !important; }
+ html.theme-light #headerNoteActions button,
+ html.theme-light #headerFolderContainer,
+ html.theme-light #fontDropdownMenu,
+ html.theme-light #headerNoteActions > div {
+ background-color: #f0f4f9 !important;
+ border-color: #e5e7eb !important;
+ }
+ html.theme-light .ql-stroke { stroke: #374151 !important; }
+ html.theme-light .ql-fill { fill: #374151 !important; }
+ html.theme-light .ql-picker { color: #374151 !important; }
+ html.theme-light .ql-picker-options {
+ background-color: #ffffff !important;
+ border-color: #e5e7eb !important;
+ }
+ html.theme-light #noteTitle,
+ html.theme-light .ql-editor { color: #111827 !important; }
+ html.theme-light #noteTitle::placeholder { color: #9ca3af !important; }
+ html.theme-light .ql-editor.ql-blank::before { color: #9ca3af !important; }
+ html.theme-light #notesList li h4 { color: #1e293b !important; }
+ html.theme-light #notesList li p { color: #64748b !important; }
+ html.theme-light #folderList li span { color: #374151 !important; }
+
+ /* --- Same overrides repeated inside @media dark so we beat Tailwind CDN's media query injection --- */
+ @media (prefers-color-scheme: dark) {
+ html.theme-light body,
+ html.theme-light {
+ background-color: #ffffff !important;
+ color: #1f2937 !important;
+ }
+ html.theme-light #sidebar {
+ background-color: #f0f4f9 !important;
+ border-color: #e5e7eb !important;
+ color: #1f2937 !important;
+ }
+ html.theme-light #mainContent,
+ html.theme-light main {
+ background-color: #ffffff !important;
+ }
+ html.theme-light header { background-color: transparent !important; }
+ html.theme-light #welcomeState > div > div {
+ background-color: #ffffff !important;
+ border-color: #e5e7eb !important;
+ }
+ html.theme-light #welcomeState h3 { color: #1f2937 !important; }
+ html.theme-light #welcomeState p { color: #64748b !important; }
+ html.theme-light .bg-blue-900\/50 { background-color: #dbeafe !important; }
+ html.theme-light .bg-purple-900\/50 { background-color: #f3e8ff !important; }
+ html.theme-light .bg-emerald-900\/50{ background-color: #d1fae5 !important; }
+ html.theme-light .bg-pink-900\/50 { background-color: #fce7f3 !important; }
+ html.theme-light #syncStatus { background-color: #f0f4f9 !important; }
+ html.theme-light #headerNoteActions button,
+ html.theme-light #headerFolderContainer,
+ html.theme-light #fontDropdownMenu,
+ html.theme-light #headerNoteActions > div {
+ background-color: #f0f4f9 !important;
+ border-color: #e5e7eb !important;
+ }
+ html.theme-light .ql-stroke { stroke: #374151 !important; }
+ html.theme-light .ql-fill { fill: #374151 !important; }
+ html.theme-light .ql-picker { color: #374151 !important; }
+ html.theme-light .ql-picker-options {
+ background-color: #ffffff !important;
+ border-color: #e5e7eb !important;
+ }
+ html.theme-light #noteTitle,
+ html.theme-light .ql-editor { color: #111827 !important; }
+ html.theme-light #noteTitle::placeholder { color: #9ca3af !important; }
+ html.theme-light .ql-editor.ql-blank::before { color: #9ca3af !important; }
+ html.theme-light #notesList li h4 { color: #1e293b !important; }
+ html.theme-light #notesList li p { color: #64748b !important; }
+ html.theme-light #folderList li span { color: #374151 !important; }
+ html.theme-light #sidebar button { color: #374151 !important; }
+ html.theme-light #sidebar .bg-neutral-700 { background-color: #e2e8f0 !important; }
+ html.theme-light #sidebar .text-neutral-300 { color: #475569 !important; }
+ html.theme-light #folderList li:hover,
+ html.theme-light #notesList li:hover { background-color: #e9eef6 !important; }
+ html.theme-light #searchInput {
+ background-color: #e2e8f0 !important;
+ color: #1f2937 !important;
+ }
+ html.theme-light #searchInput::placeholder { color: #94a3b8 !important; }
+ html.theme-light #sidebar button[onclick="createNewNote()"] {
+ background-color: #e0ebff !important;
+ color: #2563eb !important;
+ }
+ /* Note list active item */
+ html.theme-light #notesList li.border-blue-500 {
+ background-color: #eff6ff !important;
+ }
+ }
+
+ /* ============================================================
+ * BASE STYLES
+ * ============================================================ */
+ body {
+ font-family: 'Inter', sans-serif;
+ background-color: #ffffff !important;
+ color: #1f2937 !important;
+ transition: background-color 0.2s, color 0.2s;
+ }
+ html.theme-dark body, body.theme-dark {
+ background-color: #131314 !important;
+ color: #e3e3e3 !important;
+ }
+ 
+ /* Sidebar styling */
+ #sidebar {
+ background-color: #f0f4f9 !important;
+ border-color: #e5e7eb !important;
+ }
+ html.theme-dark #sidebar, body.theme-dark #sidebar {
+ background-color: #1e1f20 !important;
+ border-color: #374151 !important;
+ }
+
+ /* Sync Status styling */
+ #syncStatus {
+ background-color: #f0f4f9 !important;
+ }
+ html.theme-dark #syncStatus, body.theme-dark #syncStatus {
+ background-color: #1e1f20 !important;
+ }
+ 
+ /* Font controls styling */
+ #headerNoteActions button, #headerFolderContainer, #fontDropdownMenu {
+ background-color: #f0f4f9 !important;
+ border-color: #e5e7eb !important;
+ }
+ html.theme-dark #headerNoteActions button, html.theme-dark #headerFolderContainer, html.theme-dark #fontDropdownMenu,
+ body.theme-dark #headerNoteActions button, body.theme-dark #headerFolderContainer, body.theme-dark #fontDropdownMenu {
+ background-color: #1e1f20 !important;
+ border-color: #374151 !important;
+ }
+
+ /* Keep font size group container background in sync */
+ #headerNoteActions > div {
+ background-color: #f0f4f9 !important;
+ border-color: #e5e7eb !important;
+ }
+ html.theme-dark #headerNoteActions > div, body.theme-dark #headerNoteActions > div {
+ background-color: #1e1f20 !important;
+ border-color: #374151 !important;
+ }
+
+ /* Font size segment buttons default state */
+ #fontSizeBtnSmall, #fontSizeBtnNormal, #fontSizeBtnLarge {
+ background-color: transparent !important;
+ color: #6b7280 !important;
+ }
+ html.theme-dark #fontSizeBtnSmall, html.theme-dark #fontSizeBtnNormal, html.theme-dark #fontSizeBtnLarge,
+ body.theme-dark #fontSizeBtnSmall, body.theme-dark #fontSizeBtnNormal, body.theme-dark #fontSizeBtnLarge {
+ color: #9ca3af !important;
+ }
+
+ /* Active states for font size buttons */
+ body.editor-size-small #fontSizeBtnSmall {
+ background-color: #ffffff !important;
+ color: #3b82f6 !important;
+ box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+ }
+ html.theme-dark body.editor-size-small #fontSizeBtnSmall,
+ body.theme-dark.editor-size-small #fontSizeBtnSmall {
+ background-color: #374151 !important;
+ color: #60a5fa !important;
+ }
+
+ body.editor-size-normal #fontSizeBtnNormal {
+ background-color: #ffffff !important;
+ color: #3b82f6 !important;
+ box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+ }
+ html.theme-dark body.editor-size-normal #fontSizeBtnNormal,
+ body.theme-dark.editor-size-normal #fontSizeBtnNormal {
+ background-color: #374151 !important;
+ color: #60a5fa !important;
+ }
+
+ body.editor-size-large #fontSizeBtnLarge {
+ background-color: #ffffff !important;
+ color: #3b82f6 !important;
+ box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+ }
+ html.theme-dark body.editor-size-large #fontSizeBtnLarge,
+ body.theme-dark.editor-size-large #fontSizeBtnLarge {
+ background-color: #374151 !important;
+ color: #60a5fa !important;
+ }
+
+ /* Style Select and Option tags to follow theme */
+ #noteFolderSelect {
+ color: inherit;
+ }
+ #noteFolderSelect option {
+ background-color: #ffffff;
+ color: #374151;
+ }
+ html.theme-dark #noteFolderSelect option, body.theme-dark #noteFolderSelect option {
+ background-color: #1e1f20;
+ color: #e5e7eb;
+ }
+
+ /* Search notes input */
+ #searchInput {
+ background-color: #e2e8f0 !important;
+ color: #1f2937 !important;
+ }
+ html.theme-dark #searchInput, body.theme-dark #searchInput {
+ background-color: #2a2b2d !important;
+ color: #f3f4f6 !important;
+ }
+ #searchInput::placeholder {
+ color: #94a3b8 !important;
+ }
+ html.theme-dark #searchInput::placeholder, body.theme-dark #searchInput::placeholder {
+ color: #6b7280 !important;
+ }
+
+ /* New Note Button */
+ #sidebar button[onclick="createNewNote()"] {
+ background-color: #e0ebff !important;
+ color: #2563eb !important;
+ border-color: rgba(37, 99, 235, 0.2) !important;
+ }
+ html.theme-dark #sidebar button[onclick="createNewNote()"], body.theme-dark #sidebar button[onclick="createNewNote()"] {
+ background-color: #2e2f30 !important;
+ color: #60a5fa !important;
+ border-color: #374151 !important;
+ }
+
+ /* Folders and Notes active/inactive list items */
+ /* Active list item in Light Mode */
+ #folderList li.bg-slate-200, #notesList li.bg-blue-50 {
+ background-color: #d3e3fd !important;
+ color: #0b57d0 !important;
+ }
+ /* Inactive hover list item in Light Mode */
+ #folderList li:hover, #notesList li:hover {
+ background-color: #e9eef6 !important;
+ }
+
+ /* Active list item in Dark Mode */
+ html.theme-dark #folderList li.bg-slate-200, html.theme-dark #notesList li.bg-blue-50,
+ body.theme-dark #folderList li.bg-slate-200, body.theme-dark #notesList li.bg-blue-50 {
+ background-color: #2a2b2d !important;
+ color: #e3e3e3 !important;
+ }
+ /* Inactive hover list item in Dark Mode */
+ html.theme-dark #folderList li:hover, html.theme-dark #notesList li:hover,
+ body.theme-dark #folderList li:hover, body.theme-dark #notesList li:hover {
+ background-color: #232425 !important;
+ }
+
+ /* Note list items text in light mode */
+ html.theme-light #notesList li div.flex-1 {
+ color: #1e293b !important;
+ }
+ html.theme-light #notesList li p {
+ color: #64748b !important;
+ }
+ html.theme-light #folderList li span {
+ color: #374151 !important;
+ }
+ html.theme-light #folderList li.bg-slate-200 span {
+ color: #0b57d0 !important;
+ }
+
+ /* Modern standard scrollbar (prevents flashy browser defaults) */
+ * {
+ scrollbar-width: thin;
+ scrollbar-color: #d1d5db transparent;
+ }
+ html.theme-dark *, body.theme-dark * {
+ scrollbar-color: #4b5563 transparent;
+ }
+
+ /* Webkit scrollbar overrides */
+ ::-webkit-scrollbar {
+ width: 6px;
+ height: 6px;
+ }
+ ::-webkit-scrollbar-track {
+ background: transparent !important;
+ }
+ ::-webkit-scrollbar-thumb {
+ background-color: #d1d5db !important;
+ border-radius: 4px !important;
+ }
+ html.theme-dark ::-webkit-scrollbar-thumb, body.theme-dark ::-webkit-scrollbar-thumb {
+ background-color: #4b5563 !important;
+ }
+
+ /* Quill Theme Customizations */
+ .ql-container.ql-snow {
+ border: none !important;
+ }
+ .ql-editor {
+ padding: 20px 0px !important;
+ line-height: 1.7;
+ }
+ 
+ /* Sleek minimal Quill Toolbar (blank.page style) */
+ .ql-toolbar.ql-snow {
+ border: none !important;
+ border-top: 1px dashed rgba(156, 163, 175, 0.2) !important;
+ border-bottom: 1px dashed rgba(156, 163, 175, 0.2) !important;
+ background-color: transparent !important;
+ margin-bottom: 12px;
+ padding: 6px 0px !important;
+ display: flex;
+ flex-wrap: wrap;
+ gap: 4px;
+ }
+ .theme-dark .ql-toolbar.ql-snow, body.theme-dark .ql-toolbar.ql-snow {
+ border-top: 1px dashed rgba(156, 163, 175, 0.15) !important;
+ border-bottom: 1px dashed rgba(156, 163, 175, 0.15) !important;
+ background-color: transparent !important;
+ }
+ 
+ /* Quill toolbar icons: light mode = dark icons */
+ html.theme-light .ql-stroke {
+ stroke: #374151 !important;
+ }
+ html.theme-light .ql-fill {
+ fill: #374151 !important;
+ }
+ html.theme-light .ql-picker {
+ color: #374151 !important;
+ }
+ html.theme-light .ql-picker-options {
+ background-color: #ffffff !important;
+ border-color: #e5e7eb !important;
+ }
+
+ /* Override Quill colors for dark mode */
+ .theme-dark .ql-stroke, body.theme-dark .ql-stroke {
+ stroke: #9ca3af !important;
+ }
+ .theme-dark .ql-fill, body.theme-dark .ql-fill {
+ fill: #9ca3af !important;
+ }
+ .theme-dark .ql-picker, body.theme-dark .ql-picker {
+ color: #9ca3af !important;
+ }
+ .theme-dark .ql-picker-options, body.theme-dark .ql-picker-options {
+ background-color: #1e1f20 !important;
+ border-color: #374151 !important;
+ }
+
+ /* ============================================================
+ * PLACEHOLDER & TEXT COLORS
+ * Light: placeholder = grey, typed text = black
+ * Dark: placeholder = muted grey, typed text = near-white
+ * ============================================================ */
+ .ql-container.ql-snow .ql-editor.ql-blank::before {
+ color: #9ca3af !important;
+ font-style: normal;
+ opacity: 1;
+ }
+ html.theme-dark .ql-container.ql-snow .ql-editor.ql-blank::before,
+ body.theme-dark .ql-container.ql-snow .ql-editor.ql-blank::before {
+ color: #52525b !important;
+ }
+
+ #noteTitle::placeholder {
+ color: #9ca3af !important;
+ opacity: 1;
+ }
+ html.theme-dark #noteTitle::placeholder, body.theme-dark #noteTitle::placeholder {
+ color: #52525b !important;
+ }
+
+ /* Force Title and Editor Text to be black in Light Theme */
+ #noteTitle, .ql-editor {
+ color: #111827 !important;
+ }
+ html.theme-dark #noteTitle, html.theme-dark .ql-editor,
+ body.theme-dark #noteTitle, body.theme-dark .ql-editor {
+ color: #f3f4f6 !important;
+ }
+
+ /* Sidebar bottom controls in light mode */
+ html.theme-light .border-gemini-dark-border {
+ border-color: #e5e7eb !important;
+ }
+ html.theme-light #sidebar button {
+ color: #374151 !important;
+ }
+ html.theme-light #sidebar .bg-neutral-700 {
+ background-color: #e2e8f0 !important;
+ }
+ html.theme-light #sidebar .text-neutral-300 {
+ color: #475569 !important;
+ }
+
+ /* Iterative Font Sizes for Editor & Title Hierarchy */
+ body.editor-size-small .ql-editor {
+ font-size: 14px !important;
+ }
+ body.editor-size-small #noteTitle {
+ font-size: 24px !important;
+ }
+
+ body.editor-size-normal .ql-editor {
+ font-size: 18px !important;
+ }
+ body.editor-size-normal #noteTitle {
+ font-size: 32px !important;
+ }
+
+ body.editor-size-large .ql-editor {
+ font-size: 24px !important;
+ }
+ body.editor-size-large #noteTitle {
+ font-size: 42px !important;
+ }
+
+ /* Dynamic font families */
+ body.editor-font-sans #noteTitle, body.editor-font-sans .ql-editor {
+ font-family: 'Inter', sans-serif !important;
+ }
+ body.editor-font-serif #noteTitle, body.editor-font-serif .ql-editor {
+ font-family: 'Playfair Display', serif !important;
+ }
+ body.editor-font-mono #noteTitle, body.editor-font-mono .ql-editor {
+ font-family: 'JetBrains Mono', monospace !important;
+ }
+ </style>
+</head>
+<body class="transition-colors duration-200 overflow-hidden h-screen flex">
+
+ <!-- Sidebar Overlay for Mobile Backdrop -->
+ <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-20 hidden md:hidden"></div>
+
+ <!-- SIDEBAR (Workspace Mode Only) -->
+ <aside id="sidebar" class="fixed md:static inset-y-0 left-0 w-64 md:w-64 flex-shrink-0 flex flex-col border-r transition-all duration-300 z-30 h-full -translate-x-full md:translate-x-0 transform">
+ <!-- Sidebar Header -->
+ <div class="p-4 flex items-center justify-between border-b border-gemini-light-border ">
+ <div class="flex items-center gap-2">
+ <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg animate-pulse">
+ <i data-lucide="edit" class="w-4 h-4 text-white"></i>
+ </div>
+ <span class="font-outfit font-bold text-lg tracking-wide bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">Blanks Note</span>
+ </div>
+ <button onclick="toggleSidebar()" class="p-1.5 hover:bg-slate-200 :bg-neutral-800 rounded-full md:hidden">
+ <i data-lucide="x" class="w-5 h-5"></i>
+ </button>
+ </div>
+
+ <!-- Sidebar Search -->
+ <div class="p-3">
+ <div class="relative">
+ <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 "></i>
+ <input type="text" id="searchInput" oninput="handleSearch()" placeholder="Search notes..." class="w-full pl-9 pr-4 py-2 bg-slate-200 text-sm rounded-full focus:outline-none focus:ring-1 focus:ring-gemini-accent border border-transparent ">
+ </div>
+ </div>
+
+ <!-- Sidebar Action Button -->
+ <div class="px-3 pb-3">
+ <button onclick="createNewNote()" class="w-full py-3 px-4 bg-blue-50 hover:bg-blue-100 :bg-neutral-700 text-blue-600 rounded-full font-medium text-sm flex items-center justify-center gap-2 border border-blue-200/50 shadow-sm transition-all duration-200 hover:scale-[1.01]">
+ <i data-lucide="plus" class="w-4 h-4"></i>
+ <span>New note</span>
+ </button>
+ </div>
+
+ <!-- Folders & Notes List Container -->
+ <div class="flex-1 overflow-y-auto px-2 space-y-4">
+ <!-- Folder section -->
+ <div>
+ <div class="flex items-center justify-between px-2 py-1 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+ <span>Folders</span>
+ <button onclick="promptCreateFolder()" title="Add Folder" class="p-0.5 hover:bg-slate-200 :bg-neutral-800 rounded">
+ <i data-lucide="folder-plus" class="w-4 h-4"></i>
+ </button>
+ </div>
+ <ul id="folderList" class="space-y-0.5 mt-1">
+ <!-- Populated by JS -->
+ </ul>
+ </div>
+
+ <!-- Recent Notes Section -->
+ <div>
+ <div class="px-2 py-1 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+ <span id="notesListTitle">Recent</span>
+ </div>
+ <ul id="notesList" class="space-y-0.5 mt-1">
+ <!-- Populated by JS -->
+ </ul>
+ </div>
+ </div>
+
+ <!-- Sidebar Bottom Controls -->
+ <div class="p-4 border-t border-gemini-light-border space-y-2">
+ <!-- Theme Toggle -->
+ <button onclick="toggleDarkMode()" class="w-full flex items-center justify-between px-3 py-2 text-sm text-slate-600 hover:bg-slate-200 :bg-neutral-800 rounded-lg transition-colors">
+ <div class="flex items-center gap-2">
+ <i data-lucide="sun" class="w-4 h-4 hidden "></i>
+ <i data-lucide="moon" class="w-4 h-4 inline "></i>
+ <span id="themeText">Light Theme</span>
+ </div>
+ <span class="text-xs px-1.5 py-0.5 bg-slate-200 rounded text-slate-500 ">Toggle</span>
+ </button>
+ 
+ <!-- Account Info Mock -->
+ <div class="flex items-center gap-3 px-3 py-2">
+ <div class="w-8 h-8 rounded-full bg-purple-600 text-white flex items-center justify-center font-bold text-sm shadow">U</div>
+ <div class="flex-1 min-w-0">
+ <p class="text-xs font-semibold truncate">User Account</p>
+ <p class="text-[10px] text-slate-500 truncate">active-sheets-sync</p>
+ </div>
+ </div>
+ </div>
+ </aside>
+
+ <!-- MOBILE SIDEBAR TOGGLE BUTTON (Floating) -->
+ <button id="mobileMenuBtn" onclick="toggleSidebar()" class="fixed bottom-4 left-4 z-40 p-3 bg-blue-600 text-white rounded-full shadow-lg md:hidden hover:bg-blue-700 focus:outline-none">
+ <i data-lucide="menu" class="w-6 h-6"></i>
+ </button>
+
+ <!-- MAIN CONTAINER -->
+ <main class="flex-1 flex flex-col h-full overflow-hidden relative">
+ 
+ <!-- HEADER BAR (Clean & Transparent) -->
+ <header class="h-16 flex-shrink-0 flex items-center justify-between px-6 bg-transparent z-10 select-none">
+ <!-- Left side controls -->
+ <div class="flex items-center gap-3">
+ <!-- Sidebar Toggle Button -->
+ <button onclick="toggleSidebarCollapse()" class="p-2 hover:bg-slate-200 :bg-neutral-800 rounded-full transition-colors" title="Toggle Sidebar">
+ <i data-lucide="menu" class="w-5 h-5"></i>
+ </button>
+ 
+ <!-- Folder Selector (Visible only in Editor State) -->
+ <div id="headerFolderContainer" class="flex items-center gap-1 px-2.5 py-1 rounded-full border hidden shadow-sm">
+ <i data-lucide="folder" class="w-3.5 h-3.5 text-slate-500 "></i>
+ <select id="noteFolderSelect" onchange="handleFolderChange()" class="bg-transparent text-xs font-semibold focus:outline-none cursor-pointer text-slate-700 pr-0.5">
+ <!-- Populated by JS -->
+ </select>
+ </div>
+ </div>
+
+ <!-- Right side controls (Dynamic and Note-specific) -->
+ <div class="flex items-center gap-2">
+ <!-- Note specific actions (Hidden in Welcome State) -->
+ <div id="headerNoteActions" class="flex items-center gap-2.5 hidden">
+ 
+ <!-- Font Typeface Selector Dropdown -->
+ <div class="relative">
+ <button onclick="toggleFontDropdown(event)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold shadow-sm transition-colors" title="Select Font">
+ <i data-lucide="case-sensitive" class="w-4 h-4 text-slate-500 "></i>
+ <span id="activeFontText">Sans</span>
+ <i data-lucide="chevron-down" class="w-3 h-3 text-slate-500 "></i>
+ </button>
+ <!-- Dropdown Menu List -->
+ <div id="fontDropdownMenu" class="absolute right-0 mt-2 w-40 border rounded-2xl shadow-xl py-2 hidden z-40 select-none">
+ <button onclick="setEditorFont('sans')" class="w-full flex items-center justify-between px-4 py-2 text-sm text-left hover:bg-slate-100 :bg-neutral-800 transition-colors">
+ <span class="font-sans">Sans</span>
+ <i id="fontCheckSans" data-lucide="check" class="w-4 h-4 text-blue-500 hidden"></i>
+ </button>
+ <button onclick="setEditorFont('serif')" class="w-full flex items-center justify-between px-4 py-2 text-sm text-left hover:bg-slate-100 :bg-neutral-800 transition-colors">
+ <span class="font-serif">Serif</span>
+ <i id="fontCheckSerif" data-lucide="check" class="w-4 h-4 text-blue-500 hidden"></i>
+ </button>
+ <button onclick="setEditorFont('mono')" class="w-full flex items-center justify-between px-4 py-2 text-sm text-left hover:bg-slate-100 :bg-neutral-800 transition-colors">
+ <span class="font-mono">Mono</span>
+ <i id="fontCheckMono" data-lucide="check" class="w-4 h-4 text-blue-500 hidden"></i>
+ </button>
+ </div>
+ </div>
+
+ <!-- 3-Segment Font Size Control Group -->
+ <div class="flex items-center rounded-full border p-0.5 shadow-sm overflow-hidden select-none">
+ <button id="fontSizeBtnSmall" onclick="setEditorFontSize('small')" class="px-2.5 py-1 rounded-full text-xs font-semibold transition-all" title="Small Text">
+ A-
+ </button>
+ <button id="fontSizeBtnNormal" onclick="setEditorFontSize('normal')" class="px-3 py-1 rounded-full text-xs font-bold transition-all" title="Normal Text (Reset)">
+ A
+ </button>
+ <button id="fontSizeBtnLarge" onclick="setEditorFontSize('large')" class="px-2.5 py-1 rounded-full text-xs font-semibold transition-all" title="Large Text">
+ A+
+ </button>
+ </div>
+
+ <!-- Toggle Toolbar (Show/Hide formats) -->
+ <button id="toggleToolbarBtn" onclick="toggleToolbar()" class="p-2 hover:bg-slate-200 :bg-neutral-800 rounded-full transition-colors text-slate-400 " title="Toggle Toolbar">
+ <i data-lucide="type" class="w-4 h-4"></i>
+ </button>
+
+ <!-- Pin Button -->
+ <button id="pinBtn" onclick="togglePinActiveNote()" class="p-2 hover:bg-slate-200 :bg-neutral-800 rounded-full transition-colors text-slate-400 " title="Pin Note">
+ <i data-lucide="pin" class="w-4 h-4"></i>
+ </button>
+
+ <!-- Share Button -->
+ <button onclick="openShareModal()" class="flex items-center gap-1.5 px-3.5 py-1.5 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white text-xs font-semibold rounded-full shadow-sm transition-all hover:scale-[1.02]">
+ <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+ <span class="hidden sm:inline">Share</span>
+ </button>
+
+ <!-- Delete Button -->
+ <button onclick="deleteActiveNote()" class="p-2 hover:bg-red-50 :bg-red-950/20 text-slate-400 hover:text-red-500 :text-red-400 rounded-full transition-colors" title="Delete Note">
+ <i data-lucide="trash-2" class="w-4 h-4"></i>
+ </button>
+ </div>
+
+ <!-- Sync Status -->
+ <div id="syncStatus" class="flex items-center gap-1.5 text-xs text-slate-500 px-2.5 py-1.5 rounded-full shadow-sm" title="Sync Status">
+ <div class="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
+ <span class="hidden sm:inline">Synced</span>
+ </div>
+ </div>
+ </header>
+
+ <!-- CONTENT DISPLAY AREA -->
+ <div id="mainContent" class="flex-1 overflow-y-auto p-6 md:p-8 flex flex-col items-center">
+ 
+ <!-- WELCOME STATE -->
+ <div id="welcomeState" class="max-w-3xl w-full py-10 md:py-20 flex flex-col items-center justify-center text-center space-y-8 animate-fadeIn">
+ <h1 class="text-4xl md:text-6xl font-outfit font-extrabold tracking-tight bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 bg-clip-text text-transparent leading-normal py-2">
+ Hello, Writer
+ </h1>
+ <p class="text-lg md:text-xl text-slate-500 font-light max-w-xl">
+ What would you like to capture today? Organise your thoughts, create drafts, and share them securely.
+ </p>
+
+ <!-- Dynamic Action Suggestion Cards -->
+ <div class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full mt-10">
+ <div onclick="createTemplatedNote('meeting')" class="p-5 bg-gemini-light-card hover:bg-slate-100 :bg-neutral-800 border border-gemini-light-border rounded-2xl cursor-pointer text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md group">
+ <div class="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center text-blue-600 mb-4 group-hover:scale-110 transition-transform">
+ <i data-lucide="edit" class="w-5 h-5"></i>
+ </div>
+ <h3 class="font-outfit font-semibold text-base mb-1">Meeting Notes</h3>
+ <p class="text-xs text-slate-500 ">Create structured minutes, goals, agenda, and action items.</p>
+ </div>
+
+ <div onclick="createTemplatedNote('diary')" class="p-5 bg-gemini-light-card hover:bg-slate-100 :bg-neutral-800 border border-gemini-light-border rounded-2xl cursor-pointer text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md group">
+ <div class="w-10 h-10 rounded-xl bg-purple-100 flex items-center justify-center text-purple-600 mb-4 group-hover:scale-110 transition-transform">
+ <i data-lucide="folder" class="w-5 h-5"></i>
+ </div>
+ <h3 class="font-outfit font-semibold text-base mb-1">Personal Journal</h3>
+ <p class="text-xs text-slate-500 ">Capture feelings, reflections, and track key points of the day.</p>
+ </div>
+
+ <div onclick="createTemplatedNote('todo')" class="p-5 bg-gemini-light-card hover:bg-slate-100 :bg-neutral-800 border border-gemini-light-border rounded-2xl cursor-pointer text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md group">
+ <div class="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-600 mb-4 group-hover:scale-110 transition-transform">
+ <i data-lucide="check" class="w-5 h-5"></i>
+ </div>
+ <h3 class="font-outfit font-semibold text-base mb-1">Task Checklist</h3>
+ <p class="text-xs text-slate-500 ">Write an actionable list of duties and cross them off.</p>
+ </div>
+
+ <div onclick="createTemplatedNote('blank')" class="p-5 bg-gemini-light-card hover:bg-slate-100 :bg-neutral-800 border border-gemini-light-border rounded-2xl cursor-pointer text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md group">
+ <div class="w-10 h-10 rounded-xl bg-pink-100 flex items-center justify-center text-pink-600 mb-4 group-hover:scale-110 transition-transform">
+ <i data-lucide="plus" class="w-5 h-5"></i>
+ </div>
+ <h3 class="font-outfit font-semibold text-base mb-1">Blank Canvas</h3>
+ <p class="text-xs text-slate-500 ">Start with a clean slate and type anything you want.</p>
+ </div>
+ </div>
+ </div>
+
+ <!-- EDITOR STATE (Minimal clean page, blank.page style) -->
+ <div id="editorState" class="max-w-3xl w-full flex flex-col hidden mb-8">
+ <!-- Document Title Input -->
+ <input type="text" id="noteTitle" oninput="handleTitleChange()" placeholder="Untitled Note" class="w-full bg-transparent font-outfit font-extrabold focus:outline-none py-2 mb-2 border-none text-slate-800 transition-all duration-300">
+ 
+ <!-- Quill Custom Toolbar Wrapper -->
+ <div id="toolbar-container" class="transition-all duration-300">
+ <span class="ql-formats">
+ <button class="ql-bold"></button>
+ <button class="ql-italic"></button>
+ <button class="ql-underline"></button>
+ <button class="ql-strike"></button>
+ </span>
+ <span class="ql-formats">
+ <select class="ql-color"></select>
+ <select class="ql-background"></select>
+ </span>
+ <span class="ql-formats">
+ <button class="ql-list" value="ordered"></button>
+ <button class="ql-list" value="bullet"></button>
+ <button class="ql-indent" value="-1"></button>
+ <button class="ql-indent" value="+1"></button>
+ </span>
+ <span class="ql-formats">
+ <button class="ql-clean"></button>
+ </span>
+ </div>
+
+ <!-- Rich Text Editor Container -->
+ <div id="editor-container" class="flex-1 transition-all duration-300"></div>
+ </div>
+
+ </div>
+ </main>
+
+ <!-- SHARED READ-ONLY VIEW CONTAINER (Initially hidden, shown only for shared link mode) -->
+ <div id="sharedViewContainer" class="hidden fixed inset-0 z-50 bg-gemini-light-bg overflow-y-auto flex flex-col items-center py-10 px-4">
+ <!-- Clean Read-Only Container -->
+ <div class="max-w-3xl w-full bg-gemini-light-card border border-gemini-light-border rounded-3xl shadow-2xl p-6 md:p-10 flex flex-col space-y-6">
+ 
+ <!-- Top header branding -->
+ <div class="flex items-center justify-between border-b border-gemini-light-border pb-4">
+ <div class="flex items-center gap-2">
+ <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-500 via-purple-500 to-pink-500 flex items-center justify-center shadow">
+ <i data-lucide="edit" class="w-4 h-4 text-white"></i>
+ </div>
+ <span class="font-outfit font-bold text-base tracking-wide bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">Shared via Gemini Notes</span>
+ </div>
+ <button onclick="exitSharedView()" class="px-3 py-1 bg-slate-100 hover:bg-slate-200 :bg-neutral-700 text-xs font-semibold rounded-full flex items-center gap-1">
+ <i data-lucide="external-link" class="w-3 h-3"></i>
+ <span>Open My Notepad</span>
+ </button>
+ </div>
+
+ <!-- Shared Note Content -->
+ <div id="sharedNoteLoading" class="py-20 flex flex-col items-center justify-center space-y-4">
+ <div class="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+ <p class="text-sm text-slate-500 ">Fetching shared note...</p>
+ </div>
+
+ <div id="sharedNoteError" class="hidden py-16 flex flex-col items-center justify-center text-center space-y-4">
+ <div class="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center text-red-600 ">
+ <i data-lucide="x" class="w-8 h-8"></i>
+ </div>
+ <h2 class="text-xl font-bold font-outfit">Note Unavailable</h2>
+ <p class="text-sm text-slate-500 max-w-sm">This note doesn't exist, or has been marked private by the owner.</p>
+ </div>
+
+ <div id="sharedNoteContentArea" class="hidden">
+ <h1 id="sharedNoteTitle" class="text-3xl md:text-4xl font-outfit font-bold mb-2">Note Title</h1>
+ <p id="sharedNoteDate" class="text-xs text-slate-400 mb-6 border-b border-gemini-light-border pb-4">Last updated: ...</p>
+ <div id="sharedNoteContent" class="ql-editor prose max-w-none focus:outline-none">
+ <!-- Populated by HTML string -->
+ </div>
+ </div>
+ </div>
+ </div>
+
+ <!-- SHARE MODAL DIALOG -->
+ <div id="shareModal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+ <div class="w-full max-w-md bg-gemini-light-card border border-gemini-light-border rounded-3xl p-6 shadow-2xl space-y-5 animate-scaleUp">
+ <div class="flex items-center justify-between">
+ <h3 class="text-lg font-outfit font-bold">Share Note</h3>
+ <button onclick="closeShareModal()" class="p-1 hover:bg-slate-200 :bg-neutral-800 rounded-full">
+ <i data-lucide="x" class="w-5 h-5"></i>
+ </button>
+ </div>
+ 
+ <!-- Public Toggle -->
+ <div class="flex items-center justify-between p-3.5 bg-slate-50 border border-gemini-light-border rounded-2xl">
+ <div class="flex flex-col">
+ <span class="text-sm font-semibold">Enable Public Link</span>
+ <span class="text-xs text-slate-500 ">Anyone with the link will be able to view.</span>
+ </div>
+ <label class="relative inline-flex items-center cursor-pointer">
+ <input type="checkbox" id="shareToggle" onchange="handleShareToggle()" class="sr-only peer">
+ <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+ </label>
+ </div>
+
+ <!-- Share Link Input -->
+ <div id="shareLinkContainer" class="space-y-2 hidden">
+ <label class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Copy Link</label>
+ <div class="flex gap-2">
+ <input type="text" id="shareLinkInput" readonly class="flex-1 bg-slate-100 border text-xs px-3.5 py-2.5 rounded-xl focus:outline-none text-slate-600 ">
+ <button onclick="copyShareLink()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors">
+ <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+ <span id="copyBtnText">Copy</span>
+ </button>
+ </div>
+ </div>
+
+ <!-- Warning note -->
+ <div class="p-3 bg-amber-50 border border-amber-200/50 rounded-xl flex gap-3 text-amber-800 text-xs">
+ <i data-lucide="pin" class="w-4 h-4 flex-shrink-0 mt-0.5"></i>
+ <span>Caution: Shared notes can be viewed by anyone who visits the link. You can revoke access at any time by toggling this option off.</span>
+ </div>
+ </div>
+ </div>
+
+ <!-- APPLICATION LOGIC -->
+ <script>
+ // Safe template parameter check for Google Apps Script
+ let GOOGLE_SHARE_ID = "";
+ let APP_URL = "";
+ try {
+ GOOGLE_SHARE_ID = "<?= shareId ?>";
+ APP_URL = "<?= typeof appUrl !== 'undefined' ? appUrl : '' ?>";
+ // Split strings to prevent GAS template compiler from parsing them as scriptlets
+ if (GOOGLE_SHARE_ID.includes('<' + '?=') || GOOGLE_SHARE_ID.includes('?' + '=')) {
+ GOOGLE_SHARE_ID = "";
+ }
+ if (APP_URL.includes('<' + '?=') || APP_URL.includes('?' + '=')) {
+ APP_URL = "";
+ }
+ } catch(e) {
+ GOOGLE_SHARE_ID = "";
+ APP_URL = "";
+ }
+
+ // Safe storage wrapper to prevent security exceptions in sandboxed cross-domain Apps Script iFrames
+ const storage = {
+ getItem(key) {
+ try {
+ return localStorage.getItem(key);
+ } catch (e) {
+ console.warn('Storage read blocked: ', e);
+ return null;
+ }
+ },
+ setItem(key, value) {
+ try {
+ localStorage.setItem(key, value);
+ } catch (e) {
+ console.warn('Storage write blocked: ', e);
+ }
+ }
+ };
+
+ // State management
+ let state = {
+ folders: [],
+ notes: [],
+ activeNoteId: null,
+ activeFolderId: '', // empty means 'All Notes'
+ searchQuery: '',
+ darkMode: true,
+ sidebarCollapsed: false,
+ editorFontSize: storage.getItem('gemini_font_size') || 'normal',
+ editorFont: storage.getItem('gemini_font_family') || 'sans',
+ toolbarVisible: storage.getItem('gemini_toolbar_visible') !== 'false'
+ };
+
+ let quill = null;
+ let saveTimeout = null;
+
+ // Custom Font Whitelist for Quill
+ const Font = Quill.import('formats/font');
+ Font.whitelist = ['inter', 'outfit', 'serif', 'monospace'];
+ Quill.register(Font, true);
+
+ // Initializer
+ window.addEventListener('DOMContentLoaded', () => {
+ // Setup Lucide icons
+ lucide.createIcons();
+
+ // Initialize Quill Editor
+ quill = new Quill('#editor-container', {
+ modules: {
+ toolbar: '#toolbar-container'
+ },
+ theme: 'snow',
+ placeholder: 'Start writing your note here...'
+ });
+
+ // Handle Text changes in Quill for Autosave
+ quill.on('text-change', () => {
+ if (state.activeNoteId) {
+ triggerAutosave();
+ }
+ });
+
+ // Check current theme preference from localStorage or default
+ const savedTheme = storage.getItem('gemini_theme');
+ if (savedTheme === 'dark') {
+ state.darkMode = true;
+ } else {
+ state.darkMode = false;
+ }
+ updateThemeUI();
+
+ // Apply saved editor preferences
+ applyEditorPreferences();
+
+ // Check if entering Shared Viewer Mode
+ if (GOOGLE_SHARE_ID && GOOGLE_SHARE_ID.trim() !== '') {
+ bootSharedView(GOOGLE_SHARE_ID);
+ } else {
+ // Normal boot
+ loadInitialData();
+ }
+ });
+
+ // Apply saved Font Size, Font Family, and Toolbar state
+ function applyEditorPreferences() {
+ // Apply editor size state to body class
+ const body = document.body;
+ body.classList.remove('editor-size-small', 'editor-size-normal', 'editor-size-large');
+ body.classList.add('editor-size-' + state.editorFontSize);
+ 
+ // Apply editor font state to body class
+ body.classList.remove('editor-font-sans', 'editor-font-serif', 'editor-font-mono');
+ body.classList.add('editor-font-' + state.editorFont);
+
+ // Update font family label in header dropdown
+ const fontLabels = { sans: 'Sans', serif: 'Serif', mono: 'Mono' };
+ document.getElementById('activeFontText').innerText = fontLabels[state.editorFont] || 'Sans';
+
+ // Update active checkmarks in typeface dropdown
+ document.getElementById('fontCheckSans').classList.toggle('hidden', state.editorFont !== 'sans');
+ document.getElementById('fontCheckSerif').classList.toggle('hidden', state.editorFont !== 'serif');
+ document.getElementById('fontCheckMono').classList.toggle('hidden', state.editorFont !== 'mono');
+
+ // Toolbar visibility
+ const toolbar = document.getElementById('toolbar-container');
+ const toggleToolbarBtn = document.getElementById('toggleToolbarBtn');
+ if (state.toolbarVisible) {
+ toolbar.classList.remove('hidden');
+ toggleToolbarBtn.classList.add('text-blue-500');
+ toggleToolbarBtn.classList.remove('text-slate-400');
+ } else {
+ toolbar.classList.add('hidden');
+ toggleToolbarBtn.classList.remove('text-blue-500');
+ toggleToolbarBtn.classList.add('text-slate-400');
+ }
+ 
+ lucide.createIcons();
+ }
+
+ // Toggle Font Dropdown list visibility
+ function toggleFontDropdown(event) {
+ event.stopPropagation();
+ const menu = document.getElementById('fontDropdownMenu');
+ menu.classList.toggle('hidden');
+ 
+ const closeMenu = (e) => {
+ if (!menu.contains(e.target)) {
+ menu.classList.add('hidden');
+ document.removeEventListener('click', closeMenu);
+ }
+ };
+ document.addEventListener('click', closeMenu);
+ }
+
+ // Set editor font family explicitly
+ function setEditorFont(fontName) {
+ state.editorFont = fontName;
+ storage.setItem('gemini_font_family', fontName);
+ 
+ const menu = document.getElementById('fontDropdownMenu');
+ menu.classList.add('hidden');
+ 
+ applyEditorPreferences();
+ }
+
+ // Set editor font size explicitly (from 3 button group)
+ function setEditorFontSize(size) {
+ state.editorFontSize = size;
+ storage.setItem('gemini_font_size', size);
+ applyEditorPreferences();
+ }
+
+ // Toggle formatting toolbar
+ function toggleToolbar() {
+ state.toolbarVisible = !state.toolbarVisible;
+ storage.setItem('gemini_toolbar_visible', state.toolbarVisible);
+ applyEditorPreferences();
+ }
+
+ // -------------------------------------------------------------
+ // DATABASE / MOCK INTEGRATION
+ // -------------------------------------------------------------
+
+ // Mock GAS environment for local testing if running outside Apps Script
+ if (typeof google === 'undefined') {
+ window.google = {
+ script: {
+ run: {
+ withSuccessHandler: function(handler) {
+ const runContext = this;
+ runContext._handler = handler;
+ return runContext;
+ },
+ withFailureHandler: function(errHandler) {
+ const runContext = this;
+ runContext._errHandler = errHandler;
+ return runContext;
+ },
+ getInitialData: function() {
+ setTimeout(() => {
+ let folders = JSON.parse(localStorage.getItem('gemini_folders'));
+ let notes = JSON.parse(localStorage.getItem('gemini_notes'));
+ if (!folders) {
+ folders = [
+ { id: 'work', name: 'Work 💼', createdAt: new Date().toISOString() },
+ { id: 'personal', name: 'Personal 🏠', createdAt: new Date().toISOString() },
+ { id: 'ideas', name: 'Ideas 💡', createdAt: new Date().toISOString() }
+ ];
+ localStorage.setItem('gemini_folders', JSON.stringify(folders));
+ }
+ if (!notes) {
+ notes = [
+ { id: 'note_1', title: 'Welcome to Gemini Notes', content: '<h1>Hello, Writer!</h1><p>This is a rich-text notepad styled like Google Gemini. You can format text, group by folders, search your notes, and even share them publicly.</p>', folderId: 'personal', updatedAt: new Date().toISOString(), pinned: true, isPublic: false }
+ ];
+ localStorage.setItem('gemini_notes', JSON.stringify(notes));
+ }
+ this._handler({ success: true, folders: folders, notes: notes });
+ }, 400);
+ },
+ saveNote: function(note) {
+ setTimeout(() => {
+ let notes = JSON.parse(localStorage.getItem('gemini_notes')) || [];
+ const index = notes.findIndex(n => n.id === note.id);
+ const timestamp = new Date().toISOString();
+ note.updatedAt = timestamp;
+ if (index > -1) {
+ notes[index] = note;
+ } else {
+ notes.push(note);
+ }
+ localStorage.setItem('gemini_notes', JSON.stringify(notes));
+ this._handler({ success: true, updatedAt: timestamp });
+ }, 300);
+ },
+ deleteNote: function(id) {
+ setTimeout(() => {
+ let notes = JSON.parse(localStorage.getItem('gemini_notes')) || [];
+ notes = notes.filter(n => n.id !== id);
+ localStorage.setItem('gemini_notes', JSON.stringify(notes));
+ this._handler({ success: true });
+ }, 200);
+ },
+ saveFolder: function(folder) {
+ setTimeout(() => {
+ let folders = JSON.parse(localStorage.getItem('gemini_folders')) || [];
+ const index = folders.findIndex(f => f.id === folder.id);
+ if (index > -1) {
+ folders[index] = folder;
+ } else {
+ folders.push(folder);
+ }
+ localStorage.setItem('gemini_folders', JSON.stringify(folders));
+ this._handler({ success: true });
+ }, 200);
+ },
+ deleteFolder: function(folderId) {
+ setTimeout(() => {
+ let folders = JSON.parse(localStorage.getItem('gemini_folders')) || [];
+ folders = folders.filter(f => f.id !== folderId);
+ localStorage.setItem('gemini_folders', JSON.stringify(folders));
+ 
+ let notes = JSON.parse(localStorage.getItem('gemini_notes')) || [];
+ notes = notes.map(n => {
+ if (n.folderId === folderId) n.folderId = '';
+ return n;
+ });
+ localStorage.setItem('gemini_notes', JSON.stringify(notes));
+ this._handler({ success: true });
+ }, 200);
+ },
+ toggleShareNote: function(id, isPublic) {
+ setTimeout(() => {
+ let notes = JSON.parse(localStorage.getItem('gemini_notes')) || [];
+ const note = notes.find(n => n.id === id);
+ if (note) {
+ note.isPublic = isPublic;
+ localStorage.setItem('gemini_notes', JSON.stringify(notes));
+ this._handler({ success: true, isPublic: isPublic });
+ } else {
+ this._handler({ success: false, message: 'Note not found' });
+ }
+ }, 200);
+ },
+ getSharedNote: function(shareId) {
+ setTimeout(() => {
+ let notes = JSON.parse(localStorage.getItem('gemini_notes')) || [];
+ const note = notes.find(n => n.id === shareId);
+ if (note && note.isPublic) {
+ this._handler({
+ success: true,
+ note: {
+ title: note.title,
+ content: note.content,
+ updatedAt: note.updatedAt
+ }
+ });
+ } else {
+ this._handler({ success: false, message: 'Note private or not found' });
+ }
+ }, 400);
+ }
+ }
+ }
+ };
+ }
+
+ function loadInitialData() {
+ showSyncState('loading', 'Loading your notes...');
+ google.script.run
+ .withSuccessHandler((response) => {
+ if (response.success) {
+ state.notes = response.notes;
+ state.folders = response.folders;
+ 
+ renderFolderList();
+ renderNotesList();
+ populateFolderSelect();
+ 
+ showSyncState('success', 'Synced with Sheets');
+ } else {
+ showSyncState('error', 'Error: ' + response.message);
+ }
+ })
+ .withFailureHandler((err) => {
+ showSyncState('error', 'Database connection failed');
+ })
+ .getInitialData();
+ }
+
+ // -------------------------------------------------------------
+ // FRONTEND DYNAMIC RENDERING
+ // -------------------------------------------------------------
+
+ function renderFolderList() {
+ const folderList = document.getElementById('folderList');
+ 
+ // Default "All Notes" item
+ let html = `
+ <li onclick="selectFolder('')" class="flex items-center justify-between px-3 py-2 rounded-lg text-sm cursor-pointer transition-colors ${state.activeFolderId === '' ? 'bg-slate-200 text-blue-600 font-medium' : 'hover:bg-slate-100 :bg-neutral-900/50'}">
+ <div class="flex items-center gap-2.5 truncate">
+ <i data-lucide="edit-3" class="w-4 h-4 text-slate-500"></i>
+ <span class="truncate">All Notes</span>
+ </div>
+ <span class="text-xs text-slate-400 ">${state.notes.length}</span>
+ </li>
+ `;
+
+ state.folders.forEach(folder => {
+ const count = state.notes.filter(n => n.folderId === folder.id).length;
+ const isActive = state.activeFolderId === folder.id;
+ html += `
+ <li onclick="selectFolder('${folder.id}')" class="group flex items-center justify-between px-3 py-2 rounded-lg text-sm cursor-pointer transition-colors ${isActive ? 'bg-slate-200 text-blue-600 font-medium' : 'hover:bg-slate-100 :bg-neutral-900/50'}">
+ <div class="flex items-center gap-2.5 truncate">
+ <i data-lucide="folder" class="w-4 h-4 text-slate-500"></i>
+ <span class="truncate">${folder.name}</span>
+ </div>
+ <div class="flex items-center gap-2">
+ <span class="text-xs text-slate-400 group-hover:hidden">${count}</span>
+ <button onclick="event.stopPropagation(); deleteFolder('${folder.id}')" class="hidden group-hover:block p-0.5 hover:bg-red-100 :bg-red-950/20 text-slate-400 hover:text-red-500 rounded" title="Delete Folder">
+ <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+ </button>
+ </div>
+ </li>
+ `;
+ });
+
+ folderList.innerHTML = html;
+ lucide.createIcons();
+ }
+
+ function renderNotesList() {
+ const notesList = document.getElementById('notesList');
+ 
+ // Filter notes
+ let filteredNotes = state.notes;
+ 
+ // Filter by active folder
+ if (state.activeFolderId !== '') {
+ filteredNotes = filteredNotes.filter(n => n.folderId === state.activeFolderId);
+ }
+ 
+ // Filter by search query
+ if (state.searchQuery.trim() !== '') {
+ const q = state.searchQuery.toLowerCase();
+ filteredNotes = filteredNotes.filter(n => 
+ (n.title && n.title.toLowerCase().includes(q)) || 
+ (n.content && n.content.toLowerCase().includes(q))
+ );
+ }
+
+ // Sort notes: Pinned first, then by updatedAt descending
+ filteredNotes.sort((a, b) => {
+ if (a.pinned && !b.pinned) return -1;
+ if (!a.pinned && b.pinned) return 1;
+ return new Date(b.updatedAt) - new Date(a.updatedAt);
+ });
+
+ if (filteredNotes.length === 0) {
+ notesList.innerHTML = `
+ <div class="text-center py-6 text-xs text-slate-400 ">
+ No notes found
+ </div>
+ `;
+ return;
+ }
+
+ let html = '';
+ filteredNotes.forEach(note => {
+ const isActive = state.activeNoteId === note.id;
+ 
+ html += `
+ <li onclick="openNote('${note.id}')" class="group relative px-3 py-2.5 rounded-full cursor-pointer transition-all flex items-center gap-3 ${isActive ? 'bg-blue-50 text-blue-700' : 'hover:bg-slate-100 text-slate-700'}">
+ <i data-lucide="message-square" class="w-4 h-4 flex-shrink-0 opacity-60"></i>
+ <div class="flex-1 truncate text-sm font-medium pr-8">
+ ${note.title || 'Untitled Note'}
+ </div>
+ 
+ <!-- Status icons (Pin / Share) -->
+ <div class="absolute right-8 top-1/2 -translate-y-1/2 flex items-center gap-1 group-hover:hidden">
+ ${note.pinned ? `<i data-lucide="pin" class="w-3 h-3 text-blue-500 fill-blue-500 flex-shrink-0"></i>` : ''}
+ ${note.isPublic ? `<i data-lucide="share-2" class="w-3 h-3 text-slate-400 flex-shrink-0"></i>` : ''}
+ </div>
+
+ <!-- Quick Action controls on Hover -->
+ <div class="absolute right-2 top-1/2 -translate-y-1/2 hidden group-hover:flex items-center gap-1 bg-white rounded-md p-0.5 shadow-sm border border-slate-100">
+ <button onclick="event.stopPropagation(); togglePinNote('${note.id}')" class="p-1 hover:bg-slate-200 text-slate-500 rounded">
+ <i data-lucide="pin" class="w-3.5 h-3.5"></i>
+ </button>
+ <button onclick="event.stopPropagation(); deleteNote('${note.id}')" class="p-1 hover:bg-red-50 text-slate-400 hover:text-red-500 rounded">
+ <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+ </button>
+ </div>
+ </li>
+ `;
+ });
+
+ notesList.innerHTML = html;
+ lucide.createIcons();
+ }
+
+ function populateFolderSelect() {
+ const select = document.getElementById('noteFolderSelect');
+ let html = `<option value="">No Folder</option>`;
+ state.folders.forEach(f => {
+ html += `<option value="${f.id}">${f.name}</option>`;
+ });
+ select.innerHTML = html;
+ }
+
+ // -------------------------------------------------------------
+ // INTERACTIVE ACTIONS
+ // -------------------------------------------------------------
+
+ function selectFolder(folderId) {
+ state.activeFolderId = folderId;
+ 
+ const headerFolderContainer = document.getElementById('headerFolderContainer');
+ 
+ if (folderId === '') {
+ if (headerFolderContainer && state.activeNoteId == null) {
+ headerFolderContainer.classList.add('hidden');
+ }
+ document.getElementById('notesListTitle').innerText = 'All Notes';
+ } else {
+ const folder = state.folders.find(f => f.id === folderId);
+ if (folder) {
+ document.getElementById('notesListTitle').innerText = folder.name;
+ }
+ }
+
+ renderFolderList();
+ renderNotesList();
+ }
+
+ function openNote(noteId) {
+ state.activeNoteId = noteId;
+ const note = state.notes.find(n => n.id === noteId);
+ 
+ if (!note) return;
+
+ // Populate fields
+ document.getElementById('noteTitle').value = note.title || '';
+ document.getElementById('noteFolderSelect').value = note.folderId || '';
+ 
+ // Update pin icon active state in header
+ const pinBtn = document.getElementById('pinBtn');
+ if (note.pinned) {
+ pinBtn.classList.remove('text-slate-400');
+ pinBtn.classList.add('text-blue-500');
+ } else {
+ pinBtn.classList.add('text-slate-400');
+ pinBtn.classList.remove('text-blue-500');
+ }
+
+ // Show note-specific controls in header
+ document.getElementById('headerFolderContainer').classList.remove('hidden');
+ document.getElementById('headerNoteActions').classList.remove('hidden');
+
+ // Hide welcome, show editor
+ document.getElementById('welcomeState').classList.add('hidden');
+ document.getElementById('editorState').classList.remove('hidden');
+
+ // Populate Quill Editor
+ quill.root.innerHTML = note.content || '';
+ 
+ renderNotesList();
+ 
+ // Close mobile sidebar on note open
+ const sidebar = document.getElementById('sidebar');
+ const overlay = document.getElementById('sidebarOverlay');
+ if (!sidebar.classList.contains('-translate-x-full')) {
+ sidebar.classList.add('-translate-x-full');
+ overlay.classList.add('hidden');
+ }
+ }
+
+ function createNewNote(customFolderId = '') {
+ const newId = 'note_' + Date.now();
+ const newNote = {
+ id: newId,
+ title: 'New Note',
+ content: '',
+ folderId: customFolderId || state.activeFolderId || '',
+ updatedAt: new Date().toISOString(),
+ pinned: false,
+ isPublic: false
+ };
+
+ state.notes.push(newNote);
+ openNote(newId);
+ 
+ // Save instantly to Sheets
+ saveNoteToServer(newNote);
+ }
+
+ function createTemplatedNote(templateType) {
+ const newId = 'note_' + Date.now();
+ let title = '';
+ let content = '';
+ let folderId = '';
+
+ const dateStr = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+ if (templateType === 'meeting') {
+ title = 'Meeting Notes: ' + dateStr;
+ folderId = 'work';
+ content = `
+ <h1 class="ql-font-outfit">Meeting Minutes</h1>
+ <p><strong>Date:</strong> ${dateStr}</p>
+ <p><strong>Attendees:</strong> Participant A, Participant B</p>
+ <hr>
+ <h3>Agenda</h3>
+ <ul>
+ <li>Discussion topic 1</li>
+ <li>Discussion topic 2</li>
+ </ul>
+ <h3>Key Decisions & Notes</h3>
+ <p>Add meeting notes and conclusions here...</p>
+ <h3>Action Items</h3>
+ <ul>
+ <li>[ ] Task 1 - Assigned to Name</li>
+ <li>[ ] Task 2 - Assigned to Name</li>
+ </ul>
+ `;
+ } else if (templateType === 'diary') {
+ title = 'Journal: ' + dateStr;
+ folderId = 'personal';
+ content = `
+ <h1 class="ql-font-serif" style="color: #9333ea;">Daily Reflections</h1>
+ <p><em>${dateStr}</em></p>
+ <hr>
+ <h3 class="ql-font-serif">1. What went well today?</h3>
+ <p>Write your thoughts...</p>
+ <h3 class="ql-font-serif">2. What did I learn or find challenging?</h3>
+ <p>Write your thoughts...</p>
+ <h3 class="ql-font-serif">3. Tomorrow's main goal:</h3>
+ <p>Focus on...</p>
+ `;
+ } else if (templateType === 'todo') {
+ title = 'Tasks: ' + dateStr;
+ folderId = 'work';
+ content = `
+ <h1 class="ql-font-outfit">Daily Action Plan</h1>
+ <p><strong>Priority Tasks:</strong></p>
+ <ol>
+ <li><strong>High Priority Task 1</strong> (Due today)</li>
+ <li>High Priority Task 2</li>
+ </ol>
+ <hr>
+ <p><strong>Action Checklist:</strong></p>
+ <ul>
+ <li>[ ] Prep for afternoon synchronization</li>
+ <li>[ ] Draft project proposal draft</li>
+ <li>[ ] Respond to emails</li>
+ <li>[ ] Complete notepad testing</li>
+ </ul>
+ `;
+ } else {
+ // Blank
+ title = 'Untitled Note';
+ content = '<h1>Start writing...</h1>';
+ }
+
+ const newNote = {
+ id: newId,
+ title: title,
+ content: content,
+ folderId: folderId,
+ updatedAt: new Date().toISOString(),
+ pinned: false,
+ isPublic: false
+ };
+
+ state.notes.push(newNote);
+ openNote(newId);
+ saveNoteToServer(newNote);
+ }
+
+ // -------------------------------------------------------------
+ // AUTOSAVE & SYNC STATUS LOGIC
+ // -------------------------------------------------------------
+
+ function triggerAutosave() {
+ showSyncState('loading', 'Saving...');
+ 
+ if (saveTimeout) clearTimeout(saveTimeout);
+ 
+ saveTimeout = setTimeout(() => {
+ const note = state.notes.find(n => n.id === state.activeNoteId);
+ if (!note) return;
+
+ note.title = document.getElementById('noteTitle').value || 'Untitled Note';
+ note.content = quill.root.innerHTML;
+ note.folderId = document.getElementById('noteFolderSelect').value || '';
+ note.updatedAt = new Date().toISOString();
+
+ saveNoteToServer(note);
+ }, 1000); // 1-second debounce
+ }
+
+ // title changes inside editor
+ function handleTitleChange() {
+ if (!state.activeNoteId) return;
+ const note = state.notes.find(n => n.id === state.activeNoteId);
+ if (note) {
+ note.title = document.getElementById('noteTitle').value;
+ renderNotesList();
+ triggerAutosave();
+ }
+ }
+
+ // folder selection change inside editor
+ function handleFolderChange() {
+ if (!state.activeNoteId) return;
+ const note = state.notes.find(n => n.id === state.activeNoteId);
+ if (note) {
+ note.folderId = document.getElementById('noteFolderSelect').value;
+ renderNotesList();
+ renderFolderList();
+ triggerAutosave();
+ }
+ }
+
+ function saveNoteToServer(note) {
+ google.script.run
+ .withSuccessHandler((response) => {
+ if (response.success) {
+ note.updatedAt = response.updatedAt;
+ showSyncState('success', 'Synced with Sheets');
+ } else {
+ showSyncState('error', 'Sync failed: ' + response.message);
+ }
+ })
+ .withFailureHandler(() => {
+ showSyncState('error', 'Offline - saving locally');
+ })
+ .saveNote(note);
+ }
+
+ function togglePinActiveNote() {
+ if (!state.activeNoteId) return;
+ togglePinNote(state.activeNoteId);
+ }
+
+ function togglePinNote(id) {
+ const note = state.notes.find(n => n.id === id);
+ if (note) {
+ note.pinned = !note.pinned;
+ note.updatedAt = new Date().toISOString();
+ 
+ // If it's the currently open note, update UI icon
+ if (state.activeNoteId === id) {
+ const pinBtn = document.getElementById('pinBtn');
+ if (note.pinned) {
+ pinBtn.classList.remove('text-slate-400');
+ pinBtn.classList.add('text-blue-500');
+ } else {
+ pinBtn.classList.add('text-slate-400');
+ pinBtn.classList.remove('text-blue-500');
+ }
+ }
+ 
+ renderNotesList();
+ saveNoteToServer(note);
+ }
+ }
+
+ function deleteActiveNote() {
+ if (!state.activeNoteId) return;
+ deleteNote(state.activeNoteId);
+ }
+
+ function deleteNote(id) {
+ if (!confirm('Are you sure you want to delete this note?')) return;
+ 
+ showSyncState('loading', 'Deleting...');
+ 
+ google.script.run
+ .withSuccessHandler((response) => {
+ if (response.success) {
+ state.notes = state.notes.filter(n => n.id !== id);
+ 
+ // If the deleted note was open, reset state and hide actions
+ if (state.activeNoteId === id) {
+ state.activeNoteId = null;
+ document.getElementById('headerFolderContainer').classList.add('hidden');
+ document.getElementById('headerNoteActions').classList.add('hidden');
+ document.getElementById('editorState').classList.add('hidden');
+ document.getElementById('welcomeState').classList.remove('hidden');
+ }
+ 
+ renderNotesList();
+ renderFolderList();
+ showSyncState('success', 'Note deleted');
+ } else {
+ showSyncState('error', 'Delete failed');
+ }
+ })
+ .withFailureHandler(() => {
+ showSyncState('error', 'Offline - unable to delete');
+ })
+ .deleteNote(id);
+ }
+
+ // -------------------------------------------------------------
+ // FOLDERS MANAGEMENT
+ // -------------------------------------------------------------
+
+ function promptCreateFolder() {
+ const name = prompt('Enter new folder name:');
+ if (!name || name.trim() === '') return;
+
+ const folderId = 'folder_' + Date.now();
+ const newFolder = {
+ id: folderId,
+ name: name,
+ createdAt: new Date().toISOString()
+ };
+
+ state.folders.push(newFolder);
+ renderFolderList();
+ populateFolderSelect();
+
+ showSyncState('loading', 'Creating folder...');
+ google.script.run
+ .withSuccessHandler(() => {
+ showSyncState('success', 'Folder created');
+ })
+ .saveFolder(newFolder);
+ }
+
+ function deleteFolder(folderId) {
+ if (!confirm('Are you sure you want to delete this folder? Notes inside will not be deleted, they will be moved to "No Folder".')) return;
+
+ showSyncState('loading', 'Deleting folder...');
+ google.script.run
+ .withSuccessHandler(() => {
+ // Delete from state
+ state.folders = state.folders.filter(f => f.id !== folderId);
+ // Move folders notes to no-folder
+ state.notes = state.notes.map(n => {
+ if (n.folderId === folderId) n.folderId = '';
+ return n;
+ });
+
+ // Reset active folder filter if it was the deleted one
+ if (state.activeFolderId === folderId) {
+ selectFolder('');
+ } else {
+ renderFolderList();
+ renderNotesList();
+ }
+ populateFolderSelect();
+ showSyncState('success', 'Folder deleted');
+ })
+ .deleteFolder(folderId);
+ }
+
+ // -------------------------------------------------------------
+ // SHARE SYSTEM
+ // -------------------------------------------------------------
+
+ // Open share settings modal
+ function openShareModal() {
+ if (!state.activeNoteId) return;
+ const note = state.notes.find(n => n.id === state.activeNoteId);
+ if (!note) return;
+
+ document.getElementById('shareToggle').checked = note.isPublic;
+ 
+ const linkContainer = document.getElementById('shareLinkContainer');
+ const shareInput = document.getElementById('shareLinkInput');
+ 
+ if (note.isPublic) {
+ shareInput.value = generateShareLink(note.id);
+ linkContainer.classList.remove('hidden');
+ } else {
+ linkContainer.classList.add('hidden');
+ }
+
+ document.getElementById('shareModal').classList.remove('hidden');
+ }
+
+ // Close share modal
+ function closeShareModal() {
+ document.getElementById('shareModal').classList.add('hidden');
+ document.getElementById('copyBtnText').innerText = 'Copy';
+ }
+
+ function handleShareToggle() {
+ if (!state.activeNoteId) return;
+ 
+ const isChecked = document.getElementById('shareToggle').checked;
+ const note = state.notes.find(n => n.id === state.activeNoteId);
+ 
+ showSyncState('loading', 'Updating share settings...');
+ 
+ google.script.run
+ .withSuccessHandler((response) => {
+ if (response.success) {
+ note.isPublic = response.isPublic;
+ renderNotesList();
+ 
+ const linkContainer = document.getElementById('shareLinkContainer');
+ const shareInput = document.getElementById('shareLinkInput');
+ 
+ if (response.isPublic) {
+ shareInput.value = generateShareLink(note.id);
+ linkContainer.classList.remove('hidden');
+ } else {
+ linkContainer.classList.add('hidden');
+ }
+ 
+ showSyncState('success', 'Share settings updated');
+ } else {
+ showSyncState('error', 'Sharing toggle failed');
+ }
+ })
+ .toggleShareNote(state.activeNoteId, isChecked);
+ }
+
+    function generateShareLink(id) {
+      if (APP_URL && APP_URL !== '') {
+        return `${APP_URL}?share=${id}`;
+      }
+      const base = window.location.href.split('?')[0];
+      return `${base}?share=${id}`;
+    }
+
+ function copyShareLink() {
+ const input = document.getElementById('shareLinkInput');
+ input.select();
+ input.setSelectionRange(0, 99999);
+ navigator.clipboard.writeText(input.value);
+ 
+ document.getElementById('copyBtnText').innerText = 'Copied!';
+ setTimeout(() => {
+ document.getElementById('copyBtnText').innerText = 'Copy';
+ }, 2000);
+ }
+
+ // -------------------------------------------------------------
+ // SHARED PUBLIC VIEW IMPLEMENTATION
+ // -------------------------------------------------------------
+
+ function bootSharedView(shareId) {
+ // Hide all standard workspace containers
+ document.getElementById('sidebar').classList.add('hidden');
+ document.getElementById('mobileMenuBtn').classList.add('hidden');
+ document.querySelector('main').classList.add('hidden');
+ 
+ // Show shared view container
+ const container = document.getElementById('sharedViewContainer');
+ container.classList.remove('hidden');
+
+ // Fetch shared note
+ google.script.run
+ .withSuccessHandler((response) => {
+ document.getElementById('sharedNoteLoading').classList.add('hidden');
+ 
+ if (response.success) {
+ document.getElementById('sharedNoteContentArea').classList.remove('hidden');
+ document.getElementById('sharedNoteTitle').innerText = response.note.title || 'Untitled Note';
+ 
+ const dateStr = new Date(response.note.updatedAt).toLocaleString('en-US', {
+ weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'
+ });
+ document.getElementById('sharedNoteDate').innerText = 'Last updated: ' + dateStr;
+ 
+ // Populates clean HTML output
+ document.getElementById('sharedNoteContent').innerHTML = response.note.content || '<p class="text-slate-400">No content inside note.</p>';
+ } else {
+ document.getElementById('sharedNoteError').classList.remove('hidden');
+ }
+ })
+ .withFailureHandler(() => {
+ document.getElementById('sharedNoteLoading').classList.add('hidden');
+ document.getElementById('sharedNoteError').classList.remove('hidden');
+ })
+ .getSharedNote(shareId);
+ }
+
+ function exitSharedView() {
+ // Strips the query parameter and reloads to primary app workspace
+ const url = window.location.href.split('?')[0];
+ window.location.href = url;
+ }
+
+ // -------------------------------------------------------------
+ // UTILITIES
+ // -------------------------------------------------------------
+
+ // Real-time search handler
+ function handleSearch() {
+ state.searchQuery = document.getElementById('searchInput').value;
+ renderNotesList();
+ }
+
+ function toggleSidebar() {
+ const sidebar = document.getElementById('sidebar');
+ const overlay = document.getElementById('sidebarOverlay');
+ sidebar.classList.toggle('-translate-x-full');
+ 
+ if (sidebar.classList.contains('-translate-x-full')) {
+ overlay.classList.add('hidden');
+ } else {
+ overlay.classList.remove('hidden');
+ }
+ }
+
+ function toggleSidebarCollapse() {
+ const sidebar = document.getElementById('sidebar');
+ if (window.innerWidth >= 768) {
+ sidebar.classList.toggle('md:w-64');
+ sidebar.classList.toggle('md:w-0');
+ sidebar.classList.toggle('md:opacity-0');
+ sidebar.classList.toggle('overflow-hidden');
+ } else {
+ toggleSidebar();
+ }
+ }
+
+ function updateThemeUI() {
+ const htmlEl = document.documentElement;
+ const bodyEl = document.body;
+ 
+ // Find or create a color-scheme meta tag to override OS preference reported to browser/CDN
+ let colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
+ if (!colorSchemeMeta) {
+ colorSchemeMeta = document.createElement('meta');
+ colorSchemeMeta.name = 'color-scheme';
+ document.head.appendChild(colorSchemeMeta);
+ }
+
+ if (state.darkMode) {
+ htmlEl.classList.add('theme-dark');
+ bodyEl.classList.add('theme-dark');
+ htmlEl.classList.remove('theme-light');
+ bodyEl.classList.remove('theme-light');
+ htmlEl.style.setProperty('background-color', '#131314', 'important');
+ bodyEl.style.setProperty('background-color', '#131314', 'important');
+ colorSchemeMeta.content = 'dark';
+ document.getElementById('themeText').innerText = 'Dark Theme';
+ storage.setItem('gemini_theme', 'dark');
+ } else {
+ htmlEl.classList.remove('theme-dark');
+ bodyEl.classList.remove('theme-dark');
+ htmlEl.classList.add('theme-light');
+ bodyEl.classList.add('theme-light');
+ htmlEl.style.setProperty('background-color', '#ffffff', 'important');
+ bodyEl.style.setProperty('background-color', '#ffffff', 'important');
+ colorSchemeMeta.content = 'light only';
+ document.getElementById('themeText').innerText = 'Light Theme';
+ storage.setItem('gemini_theme', 'light');
+ }
+ }
+
+ function toggleDarkMode() {
+ state.darkMode = !state.darkMode;
+ updateThemeUI();
+ // refresh checkmarks & classes
+ applyEditorPreferences();
+ }
+
+ function showSyncState(status, message) {
+ const container = document.getElementById('syncStatus');
+ let iconColor = 'bg-emerald-500';
+ let animateClass = '';
+
+ if (status === 'loading') {
+ iconColor = 'bg-blue-500';
+ animateClass = 'animate-ping';
+ } else if (status === 'error') {
+ iconColor = 'bg-red-500';
+ }
+
+ container.innerHTML = `
+ <span class="relative flex h-2 w-2">
+ <span class="absolute inline-flex h-full w-full rounded-full opacity-75 ${iconColor} ${animateClass}"></span>
+ <span class="relative inline-flex rounded-full h-2 w-2 ${iconColor}"></span>
+ </span>
+ <span class="hidden md:inline">${message}</span>
+ `;
+ }
+
+ function stripHtml(html) {
+ let tmp = document.createElement("DIV");
+ tmp.innerHTML = html;
+ return tmp.textContent || tmp.innerText || "";
+ }
+ </script>
+</body>
+</html>
